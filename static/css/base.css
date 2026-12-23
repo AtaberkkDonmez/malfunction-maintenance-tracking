@@ -1,0 +1,132 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 232px;
+  flex-shrink: 0;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) 0;
+}
+
+.sidebar__brand {
+  font-weight: 600;
+  font-size: 16px;
+  color: #FFFFFF;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sidebar__link {
+  display: block;
+  padding: var(--space-2) var(--space-4);
+  color: var(--sidebar-text);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.sidebar__link:hover,
+.sidebar__link:focus-visible {
+  background: var(--sidebar-active-bg);
+  color: #FFFFFF;
+}
+
+.sidebar__link--active {
+  background: var(--sidebar-active-bg);
+  color: #FFFFFF;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar__title {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.menu-toggle {
+  display: none;
+}
+
+.content {
+  max-width: 1280px;
+  padding: var(--space-5);
+}
+
+.demo-banner {
+  background: var(--open-bg);
+  color: var(--open-text);
+  padding: var(--space-2) var(--space-5);
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    transform: translateX(-100%);
+    transition: transform 0.15s ease-out;
+    z-index: 10;
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+  }
+
+  .content {
+    padding: var(--space-4);
+  }
+}

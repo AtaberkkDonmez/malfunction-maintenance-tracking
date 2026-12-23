@@ -1,0 +1,58 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Arıza ve Bakım Takip{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {% if user.is_authenticated %}
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar__brand">Arıza ve Bakım Takip</div>
+        <nav class="sidebar__nav">
+          <a class="sidebar__link{% if request.resolver_match.url_name == 'home' %} sidebar__link--active{% endif %}" href="{% url 'home' %}">Panel</a>
+          {% if user.is_manager %}
+            <a class="sidebar__link" href="/admin/">Yönetim</a>
+          {% endif %}
+        </nav>
+      </aside>
+      <div class="main">
+        {% if user.is_demo %}
+          <div class="demo-banner">Demo hesabı: salt okunur</div>
+        {% endif %}
+        <header class="topbar">
+          <button type="button" class="btn btn--secondary menu-toggle" aria-label="Menüyü aç">☰</button>
+          <h1 class="topbar__title">{% block page_title %}{% endblock %}</h1>
+          <div class="topbar__actions">
+            {% block page_actions %}{% endblock %}
+            <span>{{ user.username }}</span>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn--secondary">Çıkış</button>
+            </form>
+          </div>
+        </header>
+        <main class="content">
+          {% if messages %}
+            {% for message in messages %}
+              <p class="form-field__error">{{ message }}</p>
+            {% endfor %}
+          {% endif %}
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  {% else %}
+    <main class="content">
+      {% block guest_content %}{% endblock %}
+    </main>
+  {% endif %}
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Giriş{% endblock %}
+
+{% block guest_content %}
+  <div class="panel">
+    <h1 class="topbar__title">Giriş</h1>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        {% for error in form.non_field_errors %}
+          <p class="form-field__error">{{ error }}</p>
+        {% endfor %}
+      {% endif %}
+      <div class="form-field">
+        <label for="{{ form.username.id_for_label }}">Kullanıcı adı</label>
+        {{ form.username }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.password.id_for_label }}">Parola</label>
+        {{ form.password }}
+      </div>
+      <button type="submit" class="btn btn--primary">Giriş yap</button>
+    </form>
+  </div>
+{% endblock %}
