@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from accounts import views as accounts_views
+from dashboard import views as dashboard_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -9,5 +10,5 @@ urlpatterns = [
     path("cikis/", accounts_views.LogoutView.as_view(), name="logout"),
     path("cihazlar/", include("devices.urls")),
     path("arizalar/", include("faults.urls")),
-    path("", accounts_views.home, name="home"),
+    path("", dashboard_views.dashboard, name="home"),
 ]

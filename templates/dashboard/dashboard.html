@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Panel{% endblock %}
+{% block page_title %}Panel{% endblock %}
+
+{% block content %}
+  <section class="dashboard-section">
+    <h2 class="dashboard-section__title">Durumlara göre arızalar</h2>
+    <div class="stat-grid">
+      {% for item in status_counts %}
+        <a class="stat-tile" href="{% url 'faults:list' %}?durum={{ item.value }}">
+          <span class="stat-tile__count">{{ item.count }}</span>
+          <span class="stat-tile__label">{{ item.label }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="dashboard-section">
+    <h2 class="dashboard-section__title">Kapanmamış kritik arızalar</h2>
+    {% if open_critical_faults %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Kod</th>
+              <th>Başlık</th>
+              <th>Cihaz</th>
+              <th>Durum</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fault in open_critical_faults %}
+              <tr>
+                <td><a href="{% url 'faults:detail' fault.pk %}">{{ fault.code }}</a></td>
+                <td>{{ fault.title }}</td>
+                <td>{{ fault.device.code }}</td>
+                <td>
+                  {% if fault.status == "OPEN" %}
+                    <span class="tag tag--open">{{ fault.get_status_display }}</span>
+                  {% elif fault.status == "ASSIGNED" %}
+                    <span class="tag tag--assigned">{{ fault.get_status_display }}</span>
+                  {% else %}
+                    <span class="tag tag--in-progress">{{ fault.get_status_display }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty-state">Kapanmamış kritik arıza yok.</p>
+    {% endif %}
+  </section>
+
+  <section class="dashboard-section">
+    <h2 class="dashboard-section__title">En çok arıza kaydı olan cihazlar</h2>
+    {% if top_devices %}
+      <div class="bar-chart">
+        {% for device in top_devices %}
+          <div class="bar-chart__row">
+            <a class="bar-chart__label" href="{% url 'devices:detail' device.device_id %}">{{ device.device__code }}</a>
+            <div class="bar-chart__track">
+              <div class="bar-chart__fill" style="width: {% widthratio device.fault_count max_device_fault_count 100 %}%"></div>
+            </div>
+            <span class="bar-chart__value">{{ device.fault_count }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">Henüz arıza kaydı yok.</p>
+    {% endif %}
+  </section>
+
+  <section class="dashboard-section">
+    <h2 class="dashboard-section__title">Son işlemler</h2>
+    {% if recent_events %}
+      <ul class="timeline">
+        {% for event in recent_events %}
+          <li>
+            <div class="timeline__meta">{{ event.created_at|date:"d.m.Y H:i" }} · {{ event.actor.username }}</div>
+            <div class="timeline__kind">
+              <a href="{% url 'faults:detail' event.fault_id %}">{{ event.fault.code }}</a> — {{ event.get_kind_display }}
+            </div>
+            {% if event.note %}<p class="timeline__note">{{ event.note }}</p>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-state">Henüz işlem yok.</p>
+    {% endif %}
+  </section>
+{% endblock %}
