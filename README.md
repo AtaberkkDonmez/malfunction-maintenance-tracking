@@ -1,5 +1,7 @@
 # Arıza ve Bakım Takip Sistemi
 
+[![Testler](https://github.com/AtaberkkDonmez/malfunction-maintenance-tracking/actions/workflows/tests.yml/badge.svg)](https://github.com/AtaberkkDonmez/malfunction-maintenance-tracking/actions/workflows/tests.yml)
+
 Bir kurumdaki cihazların arızalarını ve periyodik bakımlarını tek yerden takip eden Django prototipi. Personel arızayı bildirir, yönetici teknisyene atar, teknisyen çözüm notuyla kapatır ve her adım geçmişe yazılır.
 
 **Canlı demo:** https://malfunction-maintenance-tracking.vercel.app
@@ -155,11 +157,13 @@ http://localhost:8000 adresinde demo hesaplarıyla giriş yapın. İşlemleri ye
 python manage.py test
 ```
 
+Yerelde testler SQLite ile çalışır. Her push'ta GitHub Actions aynı testleri, canlıdaki gibi PostgreSQL 17 ile çalıştırır ve eksik migration olup olmadığını denetler.
+
 ## Bilinen sınırlar ve sonraki adımlar
 
 - Arama, SQLite'ta Türkçe karakterlerde büyük/küçük harf eşleştirmesini tam yapmaz.
 - Geçmiş tarihli bir bakım kaydı girilirse sonraki bakım tarihi geriye gidebilir.
 - E-posta bildirimi, dosya yükleme, REST API ve çoklu kurum desteği kapsam dışıdır.
-- Sıradaki adımlar: CI'da PostgreSQL ile test, arıza fotoğrafı, CSV dışa aktarma ve cihaz QR kodu, giriş denemesi sınırlama, e-posta bildirimi.
+- Sıradaki adımlar: arıza fotoğrafı, CSV dışa aktarma ve cihaz QR kodu, giriş denemesi sınırlama, e-posta bildirimi.
 
 Geliştirme planı: [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md)
