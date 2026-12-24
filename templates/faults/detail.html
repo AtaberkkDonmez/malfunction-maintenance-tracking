@@ -33,29 +33,100 @@
     <dd>{{ fault.assigned_to.username|default:"—" }}</dd>
     <dt>Açıklama</dt>
     <dd>{{ fault.description|linebreaksbr }}</dd>
+    {% if fault.status == "CLOSED" %}
+      <dt>Çözüm notu</dt>
+      <dd>{{ fault.resolution_note|linebreaksbr }}</dd>
+    {% endif %}
   </dl>
 
-  <h2>Geçmiş</h2>
-  <div class="table-wrap">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Tarih</th>
-          <th>Kişi</th>
-          <th>İşlem</th>
-          <th>Not</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for event in events %}
-          <tr>
-            <td>{{ event.created_at|date:"d.m.Y H:i" }}</td>
-            <td>{{ event.actor.username }}</td>
-            <td>{{ event.get_kind_display }}</td>
-            <td>{{ event.note|default:"—" }}</td>
-          </tr>
+  {% if can_assign %}
+    <div class="action-panel">
+      <h3>Teknisyen ata</h3>
+      <form method="post" action="{% url 'faults:assign' fault.pk %}">
+        {% csrf_token %}
+        <div class="form-field">
+          <label for="{{ assign_form.assignee.id_for_label }}">{{ assign_form.assignee.label }}</label>
+          {{ assign_form.assignee }}
+          {% for error in assign_form.assignee.errors %}
+            <span class="form-field__error">{{ error }}</span>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn--primary">Teknisyen ata</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if can_start %}
+    <div class="action-panel">
+      <form method="post" action="{% url 'faults:start' fault.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn--primary">İşe başla</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if can_close %}
+    <div class="action-panel">
+      <h3>Arızayı kapat</h3>
+      <form method="post" action="{% url 'faults:close' fault.pk %}">
+        {% csrf_token %}
+        <div class="form-field">
+          <label for="{{ close_form.note.id_for_label }}">{{ close_form.note.label }}</label>
+          {{ close_form.note }}
+          {% for error in close_form.note.errors %}
+            <span class="form-field__error">{{ error }}</span>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn--primary">Arızayı kapat</button>
+      </form>
+    </div>
+  {% endif %}
+
+  {% if can_reopen %}
+    <div class="action-panel">
+      <h3>Yeniden aç</h3>
+      <form method="post" action="{% url 'faults:reopen' fault.pk %}">
+        {% csrf_token %}
+        <div class="form-field">
+          <label for="{{ reopen_form.reason.id_for_label }}">{{ reopen_form.reason.label }}</label>
+          {{ reopen_form.reason }}
+          {% for error in reopen_form.reason.errors %}
+            <span class="form-field__error">{{ error }}</span>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn--secondary">Yeniden aç</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <div class="action-panel">
+    <h3>Not ekle</h3>
+    <form method="post" action="{% url 'faults:add_note' fault.pk %}">
+      {% csrf_token %}
+      <div class="form-field">
+        <label for="{{ note_form.note.id_for_label }}">{{ note_form.note.label }}</label>
+        {{ note_form.note }}
+        {% for error in note_form.note.errors %}
+          <span class="form-field__error">{{ error }}</span>
         {% endfor %}
-      </tbody>
-    </table>
+      </div>
+      <button type="submit" class="btn btn--secondary">Not ekle</button>
+    </form>
   </div>
+
+  <h2>Geçmiş</h2>
+  <ul class="timeline">
+    {% for event in events %}
+      <li>
+        <div class="timeline__meta">{{ event.created_at|date:"d.m.Y H:i" }} — {{ event.actor.username }}</div>
+        <div class="timeline__kind">{{ event.get_kind_display }}</div>
+        {% if event.assignee %}
+          <div>Atanan: {{ event.assignee.username }}</div>
+        {% endif %}
+        {% if event.note %}
+          <div class="timeline__note">{{ event.note|linebreaksbr }}</div>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
 {% endblock %}

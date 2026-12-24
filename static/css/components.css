@@ -206,3 +206,63 @@ table.data-table {
 .detail-grid dd {
   margin: 0;
 }
+
+.action-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  max-width: 420px;
+}
+
+.action-panel + .action-panel {
+  margin-top: var(--space-3);
+}
+
+.action-panel h3 {
+  margin: 0 0 var(--space-3);
+  font-size: 15px;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 640px;
+}
+
+.timeline li {
+  position: relative;
+  padding: 0 0 var(--space-5) var(--space-5);
+  border-left: 2px solid var(--border);
+}
+
+.timeline li:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.timeline__meta {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.timeline__kind {
+  font-weight: 600;
+}
+
+.timeline__note {
+  margin-top: var(--space-1);
+}

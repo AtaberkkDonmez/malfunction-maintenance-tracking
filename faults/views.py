@@ -1,12 +1,14 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from .forms import FaultForm
+from . import services
+from .forms import AssignForm, CloseForm, FaultForm, NoteForm, ReopenForm
 from .models import Fault
-from .services import create_fault
 
 
 @login_required
@@ -56,7 +58,7 @@ def fault_create(request):
         form = FaultForm(request.POST)
         if form.is_valid():
             try:
-                fault = create_fault(
+                fault = services.create_fault(
                     device=form.cleaned_data["device"],
                     reported_by=request.user,
                     title=form.cleaned_data["title"],
@@ -83,4 +85,104 @@ def fault_detail(request, pk):
         pk=pk,
     )
     events = fault.events.select_related("actor", "assignee")
-    return render(request, "faults/detail.html", {"fault": fault, "events": events})
+
+    user = request.user
+    is_assigned_technician = user.is_technician and fault.assigned_to_id == user.id
+    can_assign = user.is_manager and fault.status in (
+        Fault.Status.OPEN,
+        Fault.Status.ASSIGNED,
+        Fault.Status.IN_PROGRESS,
+    )
+    can_start = is_assigned_technician and fault.status == Fault.Status.ASSIGNED
+    can_close = fault.status != Fault.Status.CLOSED and (
+        user.is_manager or (is_assigned_technician and fault.status == Fault.Status.IN_PROGRESS)
+    )
+    can_reopen = user.is_manager and fault.status == Fault.Status.CLOSED
+
+    return render(
+        request,
+        "faults/detail.html",
+        {
+            "fault": fault,
+            "events": events,
+            "can_assign": can_assign,
+            "can_start": can_start,
+            "can_close": can_close,
+            "can_reopen": can_reopen,
+            "assign_form": AssignForm() if can_assign else None,
+            "close_form": CloseForm() if can_close else None,
+            "reopen_form": ReopenForm() if can_reopen else None,
+            "note_form": NoteForm(),
+        },
+    )
+
+
+@login_required
+@require_POST
+def fault_assign(request, pk):
+    fault = get_object_or_404(Fault.objects.visible_to(request.user), pk=pk)
+    form = AssignForm(request.POST)
+    if form.is_valid():
+        try:
+            services.assign_fault(fault_id=fault.pk, actor=request.user, assignee=form.cleaned_data["assignee"])
+        except services.InvalidTransition as exc:
+            messages.error(request, str(exc))
+    else:
+        messages.error(request, "Geçerli bir teknisyen seçmelisiniz.")
+    return redirect("faults:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def fault_start(request, pk):
+    fault = get_object_or_404(Fault.objects.visible_to(request.user), pk=pk)
+    try:
+        services.start_fault(fault_id=fault.pk, actor=request.user)
+    except services.InvalidTransition as exc:
+        messages.error(request, str(exc))
+    return redirect("faults:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def fault_close(request, pk):
+    fault = get_object_or_404(Fault.objects.visible_to(request.user), pk=pk)
+    form = CloseForm(request.POST)
+    if form.is_valid():
+        try:
+            services.close_fault(fault_id=fault.pk, actor=request.user, note=form.cleaned_data["note"])
+        except services.InvalidTransition as exc:
+            messages.error(request, str(exc))
+    else:
+        messages.error(request, "Çözüm notu zorunludur.")
+    return redirect("faults:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def fault_reopen(request, pk):
+    fault = get_object_or_404(Fault.objects.visible_to(request.user), pk=pk)
+    form = ReopenForm(request.POST)
+    if form.is_valid():
+        try:
+            services.reopen_fault(fault_id=fault.pk, actor=request.user, reason=form.cleaned_data["reason"])
+        except services.InvalidTransition as exc:
+            messages.error(request, str(exc))
+    else:
+        messages.error(request, "Yeniden açma gerekçesi zorunludur.")
+    return redirect("faults:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def fault_add_note(request, pk):
+    fault = get_object_or_404(Fault.objects.visible_to(request.user), pk=pk)
+    form = NoteForm(request.POST)
+    if form.is_valid():
+        try:
+            services.add_note(fault_id=fault.pk, actor=request.user, note=form.cleaned_data["note"])
+        except services.InvalidTransition as exc:
+            messages.error(request, str(exc))
+    else:
+        messages.error(request, "Not boş olamaz.")
+    return redirect("faults:detail", pk=pk)

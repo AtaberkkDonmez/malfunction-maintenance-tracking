@@ -1,10 +1,11 @@
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from devices.models import Device
 
+from . import services
 from .models import Fault, FaultEvent
 from .services import create_fault
 
@@ -190,3 +191,209 @@ class FaultConstraintTests(TestCase):
                     reported_by=self.user,
                     closed_at=timezone.now(),
                 )
+
+
+class WorkflowServiceTests(TestCase):
+    def setUp(self):
+        self.manager = make_user("manager10", User.Role.MANAGER)
+        self.tech1 = make_user("tech10", User.Role.TECHNICIAN)
+        self.tech2 = make_user("tech20", User.Role.TECHNICIAN)
+        self.staff = make_user("staff10", User.Role.STAFF)
+        self.device = make_device("DEV-010")
+        self.fault = create_fault(
+            device=self.device, reported_by=self.staff, title="Arıza",
+            description="x", priority=Fault.Priority.LOW,
+        )
+
+    # assign_fault
+    def test_manager_can_assign_technician(self):
+        services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.ASSIGNED)
+        self.assertEqual(self.fault.assigned_to, self.tech1)
+        event = self.fault.events.latest("id")
+        self.assertEqual(event.kind, FaultEvent.Kind.ASSIGNED)
+        self.assertEqual(event.assignee, self.tech1)
+
+    def test_non_manager_cannot_assign(self):
+        with self.assertRaises(PermissionDenied):
+            services.assign_fault(fault_id=self.fault.pk, actor=self.staff, assignee=self.tech1)
+
+    def test_cannot_assign_to_staff(self):
+        with self.assertRaises(services.InvalidTransition):
+            services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.staff)
+
+    def test_cannot_reassign_to_same_technician(self):
+        services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+        with self.assertRaises(services.InvalidTransition):
+            services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+
+    def test_cannot_assign_closed_fault(self):
+        services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+        services.close_fault(fault_id=self.fault.pk, actor=self.manager, note="kapat")
+        with self.assertRaises(services.InvalidTransition):
+            services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech2)
+
+    # start_fault
+    def test_assigned_technician_can_start(self):
+        services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+        services.start_fault(fault_id=self.fault.pk, actor=self.tech1)
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.IN_PROGRESS)
+
+    def test_other_technician_cannot_start(self):
+        services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+        with self.assertRaises(PermissionDenied):
+            services.start_fault(fault_id=self.fault.pk, actor=self.tech2)
+
+    def test_cannot_start_unassigned_fault(self):
+        with self.assertRaises(PermissionDenied):
+            services.start_fault(fault_id=self.fault.pk, actor=self.tech1)
+
+    # close_fault
+    def test_assigned_technician_can_close_in_progress(self):
+        services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+        services.start_fault(fault_id=self.fault.pk, actor=self.tech1)
+        services.close_fault(fault_id=self.fault.pk, actor=self.tech1, note="Çözüldü")
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.CLOSED)
+        self.assertIsNotNone(self.fault.closed_at)
+        self.assertEqual(self.fault.resolution_note, "Çözüldü")
+
+    def test_technician_cannot_close_without_note(self):
+        services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+        services.start_fault(fault_id=self.fault.pk, actor=self.tech1)
+        with self.assertRaises(services.InvalidTransition):
+            services.close_fault(fault_id=self.fault.pk, actor=self.tech1, note="   ")
+
+    def test_technician_cannot_close_before_starting(self):
+        services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+        with self.assertRaises(services.InvalidTransition):
+            services.close_fault(fault_id=self.fault.pk, actor=self.tech1, note="not")
+
+    def test_manager_can_close_from_open(self):
+        services.close_fault(fault_id=self.fault.pk, actor=self.manager, note="Mükerrer kayıt")
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.CLOSED)
+
+    def test_cannot_close_already_closed(self):
+        services.close_fault(fault_id=self.fault.pk, actor=self.manager, note="not")
+        with self.assertRaises(services.InvalidTransition):
+            services.close_fault(fault_id=self.fault.pk, actor=self.manager, note="tekrar")
+
+    def test_unrelated_user_cannot_close(self):
+        with self.assertRaises(PermissionDenied):
+            services.close_fault(fault_id=self.fault.pk, actor=self.tech2, note="not")
+
+    # reopen_fault
+    def test_manager_can_reopen_closed_fault(self):
+        services.assign_fault(fault_id=self.fault.pk, actor=self.manager, assignee=self.tech1)
+        services.start_fault(fault_id=self.fault.pk, actor=self.tech1)
+        services.close_fault(fault_id=self.fault.pk, actor=self.tech1, note="Çözüldü")
+        services.reopen_fault(fault_id=self.fault.pk, actor=self.manager, reason="Tekrar bozuldu")
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.OPEN)
+        self.assertIsNone(self.fault.assigned_to)
+        self.assertIsNone(self.fault.closed_at)
+        self.assertEqual(self.fault.resolution_note, "")
+        close_event = self.fault.events.filter(kind=FaultEvent.Kind.CLOSED).get()
+        self.assertEqual(close_event.note, "Çözüldü")
+
+    def test_reopen_requires_reason(self):
+        services.close_fault(fault_id=self.fault.pk, actor=self.manager, note="not")
+        with self.assertRaises(services.InvalidTransition):
+            services.reopen_fault(fault_id=self.fault.pk, actor=self.manager, reason="")
+
+    def test_cannot_reopen_non_closed_fault(self):
+        with self.assertRaises(services.InvalidTransition):
+            services.reopen_fault(fault_id=self.fault.pk, actor=self.manager, reason="gerekçe")
+
+    def test_non_manager_cannot_reopen(self):
+        services.close_fault(fault_id=self.fault.pk, actor=self.manager, note="not")
+        with self.assertRaises(PermissionDenied):
+            services.reopen_fault(fault_id=self.fault.pk, actor=self.staff, reason="gerekçe")
+
+    # add_note
+    def test_visible_user_can_add_note(self):
+        services.add_note(fault_id=self.fault.pk, actor=self.staff, note="Ek bilgi")
+        note_event = self.fault.events.filter(kind=FaultEvent.Kind.NOTE).get()
+        self.assertEqual(note_event.note, "Ek bilgi")
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.OPEN)
+
+    def test_invisible_user_cannot_add_note(self):
+        with self.assertRaises(PermissionDenied):
+            services.add_note(fault_id=self.fault.pk, actor=self.tech2, note="Not")
+
+    def test_empty_note_rejected(self):
+        with self.assertRaises(services.InvalidTransition):
+            services.add_note(fault_id=self.fault.pk, actor=self.staff, note="   ")
+
+
+class WorkflowViewTests(TestCase):
+    def setUp(self):
+        self.manager = make_user("manager11", User.Role.MANAGER)
+        self.tech1 = make_user("tech11", User.Role.TECHNICIAN)
+        self.staff = make_user("staff11", User.Role.STAFF)
+        self.device = make_device("DEV-011")
+        self.fault = create_fault(
+            device=self.device, reported_by=self.staff, title="Arıza",
+            description="x", priority=Fault.Priority.LOW,
+        )
+
+    def test_full_workflow_end_to_end(self):
+        self.client.login(username="manager11", password="pass12345")
+        resp = self.client.post(f"/arizalar/{self.fault.pk}/ata/", {"assignee": self.tech1.pk})
+        self.assertRedirects(resp, f"/arizalar/{self.fault.pk}/")
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.ASSIGNED)
+        self.client.logout()
+
+        self.client.login(username="tech11", password="pass12345")
+        self.client.post(f"/arizalar/{self.fault.pk}/baslat/")
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.IN_PROGRESS)
+
+        self.client.post(f"/arizalar/{self.fault.pk}/kapat/", {"note": "Çözüldü"})
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.CLOSED)
+        self.client.logout()
+
+        self.client.login(username="manager11", password="pass12345")
+        self.client.post(f"/arizalar/{self.fault.pk}/yeniden-ac/", {"reason": "Tekrar bozuldu"})
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.OPEN)
+
+    def test_invalid_transition_shows_turkish_message_and_leaves_fault_unchanged(self):
+        self.client.login(username="manager11", password="pass12345")
+        self.client.post(f"/arizalar/{self.fault.pk}/ata/", {"assignee": self.tech1.pk})
+        self.client.logout()
+
+        self.client.login(username="tech11", password="pass12345")
+        self.client.post(f"/arizalar/{self.fault.pk}/baslat/")
+        response = self.client.post(f"/arizalar/{self.fault.pk}/baslat/", follow=True)
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.IN_PROGRESS)
+        messages = [str(m) for m in response.context["messages"]]
+        self.assertTrue(any("başlatılabilir" in m for m in messages))
+
+    def test_close_without_note_is_rejected(self):
+        self.client.login(username="manager11", password="pass12345")
+        self.client.post(f"/arizalar/{self.fault.pk}/ata/", {"assignee": self.tech1.pk})
+        self.client.logout()
+        self.client.login(username="tech11", password="pass12345")
+        self.client.post(f"/arizalar/{self.fault.pk}/baslat/")
+        response = self.client.post(f"/arizalar/{self.fault.pk}/kapat/", {"note": ""}, follow=True)
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.IN_PROGRESS)
+        messages = [str(m) for m in response.context["messages"]]
+        self.assertTrue(any("zorunlu" in m for m in messages))
+
+    def test_reopen_without_reason_is_rejected(self):
+        self.client.login(username="manager11", password="pass12345")
+        self.client.post(f"/arizalar/{self.fault.pk}/kapat/", {"note": "not"})
+        response = self.client.post(f"/arizalar/{self.fault.pk}/yeniden-ac/", {"reason": ""}, follow=True)
+        self.fault.refresh_from_db()
+        self.assertEqual(self.fault.status, Fault.Status.CLOSED)
+        messages = [str(m) for m in response.context["messages"]]
+        self.assertTrue(any("zorunlu" in m for m in messages))
