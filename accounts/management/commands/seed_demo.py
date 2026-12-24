@@ -72,14 +72,11 @@ class Command(BaseCommand):
             username=username,
             defaults={"role": role, "is_demo": is_demo, "is_active": is_active},
         )
-        if created:
-            user.set_password(password)
-            user.save()
-        else:
-            user.role = role
-            user.is_demo = is_demo
-            user.is_active = is_active
-            user.save(update_fields=["role", "is_demo", "is_active"])
+        user.role = role
+        user.is_demo = is_demo
+        user.is_active = is_active
+        user.set_password(password)
+        user.save()
         return user
 
     def _upsert_device(self, code, name, category, location, serial_number, status):

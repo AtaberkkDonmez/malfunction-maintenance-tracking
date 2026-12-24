@@ -120,3 +120,20 @@ class SeedDemoCommandTests(TestCase):
             self.assertEqual(User.objects.count(), count_after_first)
         finally:
             del os.environ["DEMO_PASSWORD"]
+
+    def test_rerun_with_changed_password_updates_existing_demo_users(self):
+        import os
+
+        os.environ["DEMO_PASSWORD"] = "demo-pass-123"
+        try:
+            self._run()
+        finally:
+            del os.environ["DEMO_PASSWORD"]
+
+        os.environ["DEMO_PASSWORD"] = "demo-pass-456"
+        try:
+            self._run()
+            user = User.objects.get(username="demo.yonetici")
+            self.assertTrue(user.check_password("demo-pass-456"))
+        finally:
+            del os.environ["DEMO_PASSWORD"]
