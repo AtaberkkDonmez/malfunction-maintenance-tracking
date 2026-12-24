@@ -62,7 +62,9 @@ class Command(BaseCommand):
             for username, role in DEMO_ACCOUNTS:
                 self._upsert_user(username, role, password, is_demo=not writable, is_active=True)
             for username, role in EXTRA_USERS:
-                self._upsert_user(username, role, password, is_demo=False, is_active=False)
+                # Demo parolası herkese açık. Bu hesaplar salt okunur olmadığı için parola almaz;
+                # biri sonradan etkinleştirilse bile o parolayla giriş yapılamaz.
+                self._upsert_user(username, role, None, is_demo=False, is_active=False)
             for code, name, category, location, serial_number, status in DEVICES:
                 # Var olan cihaza dokunulmaz; yönetici düzenlemiş olabilir.
                 Device.objects.get_or_create(
@@ -88,6 +90,6 @@ class Command(BaseCommand):
         user.role = role
         user.is_demo = is_demo
         user.is_active = is_active
-        user.set_password(password)
+        user.set_password(password)  # None, kullanılamaz parola atar.
         user.save()
         return user

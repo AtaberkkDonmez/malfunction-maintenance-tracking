@@ -65,6 +65,26 @@ class SeedDemoDataTests(TestCase):
         self.seed("--writable")
         self.assertFalse(User.objects.get(username="demo.yonetici").is_demo)
 
+    def test_extra_users_have_no_usable_password_even_if_activated(self):
+        usernames = [username for username, _ in EXTRA_USERS]
+        self.seed()
+        # Eski sürümün verdiği herkese açık parola, komut yeniden çalışınca kaldırılmalı.
+        for user in User.objects.filter(username__in=usernames):
+            user.set_password("test-only-pass")
+            user.save()
+        self.seed()
+        User.objects.filter(username__in=usernames).update(is_active=True)
+        for username in usernames:
+            with self.subTest(username=username):
+                self.assertFalse(User.objects.get(username=username).has_usable_password())
+                self.assertFalse(self.client.login(username=username, password="test-only-pass"))
+
+    def test_demo_accounts_can_log_in(self):
+        self.seed()
+        for username, _ in DEMO_ACCOUNTS:
+            with self.subTest(username=username):
+                self.assertTrue(self.client.login(username=username, password="test-only-pass"))
+
     def test_writable_is_refused_with_database_url(self):
         with patch.dict(os.environ, {"DATABASE_URL": "postgres://example.invalid/db"}):
             with self.assertRaises(CommandError):
