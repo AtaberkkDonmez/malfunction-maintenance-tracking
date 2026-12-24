@@ -91,6 +91,18 @@ class CompleteMaintenanceTests(TestCase):
             self.complete(actor=self.staff)
         self.assert_unchanged()
 
+    def test_same_day_record_is_rejected(self):
+        self.complete()
+        with self.assertRaises(ValidationError):
+            self.complete()
+        self.assertEqual(MaintenanceRecord.objects.count(), 1)
+
+    def test_same_day_record_is_allowed_for_another_plan(self):
+        self.complete()
+        other = make_plan(self.plan.device, title="Diğer iş")
+        complete_maintenance(plan_id=other.pk, actor=self.tech, performed_on=self.today)
+        self.assertEqual(MaintenanceRecord.objects.count(), 2)
+
     def test_retired_device_is_rejected(self):
         Device.objects.filter(pk=self.plan.device_id).update(status=Device.Status.RETIRED)
         with self.assertRaises(ValidationError):
@@ -134,6 +146,55 @@ class MaintenanceViewTests(TestCase):
             {"device": self.device.pk, "title": "x", "interval_days": 3651, "next_due_date": "2030-01-15"},
         )
         self.assertIn("interval_days", response.context["form"].errors)
+
+    def edit_plan(self, **data):
+        """Düzenleme sayfası açıldıktan sonra bakım kaydedilmiş gibi formu gönderir."""
+        self.client.force_login(self.manager)
+        page = self.client.get(f"/bakim/{self.plan.pk}/duzenle/")
+        opened_date = self.plan.next_due_date.isoformat()
+        self.assertContains(page, 'name="initial-next_due_date"')
+        complete_maintenance(plan_id=self.plan.pk, actor=self.tech, performed_on=timezone.localdate())
+        response = self.client.post(
+            f"/bakim/{self.plan.pk}/duzenle/",
+            {
+                "device": self.device.pk,
+                "title": "Yeni başlık",
+                "interval_days": 30,
+                "next_due_date": opened_date,
+                "initial-next_due_date": opened_date,
+                "is_active": "on",
+                **data,
+            },
+        )
+        self.plan.refresh_from_db()
+        return response
+
+    def test_stale_edit_keeps_date_set_by_maintenance(self):
+        self.assertRedirects(self.edit_plan(), "/bakim/")
+        self.assertEqual(self.plan.title, "Yeni başlık")
+        self.assertEqual(self.plan.next_due_date, timezone.localdate() + timedelta(days=30))
+
+    def test_date_changed_by_manager_is_saved(self):
+        self.edit_plan(next_due_date="2030-01-15")
+        self.assertEqual(self.plan.next_due_date.isoformat(), "2030-01-15")
+
+    def test_stale_date_is_still_ignored_after_form_error(self):
+        opened_date = self.plan.next_due_date.isoformat()
+        response = self.edit_plan(title="")
+        self.assertIn("title", response.context["form"].errors)
+        self.assertInHTML(
+            f'<input type="hidden" name="initial-next_due_date" value="{opened_date}"'
+            ' id="initial-id_next_due_date">',
+            response.content.decode(),
+        )
+
+    def test_second_submission_shows_form_error(self):
+        self.client.force_login(self.tech)
+        data = {"performed_on": timezone.localdate().isoformat(), "note": "Filtre değişti"}
+        self.client.post(f"/bakim/{self.plan.pk}/tamamla/", data)
+        response = self.client.post(f"/bakim/{self.plan.pk}/tamamla/", data)
+        self.assertContains(response, "zaten kaydedilmiş")
+        self.assertEqual(MaintenanceRecord.objects.count(), 1)
 
     def test_technician_records_maintenance_and_history_is_shown(self):
         self.client.force_login(self.tech)

@@ -50,7 +50,9 @@ def plan_update(request, pk):
     if request.method == "POST":
         form = MaintenancePlanForm(request.POST, instance=plan)
         if form.is_valid():
-            form.save()
+            # Yalnızca değişen alanlar yazılır. Yoksa sayfa açıkken kaydedilen bakımın
+            # ilerlettiği tarih, formdaki eski tarihle ezilir.
+            form.save(commit=False).save(update_fields=form.changed_data)
             return redirect("maintenance:list")
     else:
         form = MaintenancePlanForm(instance=plan)

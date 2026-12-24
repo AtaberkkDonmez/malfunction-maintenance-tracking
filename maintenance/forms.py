@@ -26,6 +26,9 @@ class MaintenancePlanForm(forms.ModelForm):
         if self.instance.pk:
             usable |= Q(pk=self.instance.device_id)
         self.fields["device"].queryset = Device.objects.filter(usable)
+        if self.instance.pk:
+            # Tarih, sayfanın açıldığı andaki değerle karşılaştırılır (bkz. plan_update).
+            self.fields["next_due_date"].show_hidden_initial = True
 
 
 class CompleteMaintenanceForm(forms.Form):

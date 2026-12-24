@@ -20,6 +20,9 @@ def complete_maintenance(*, plan_id, actor, performed_on, note=""):
             raise ValidationError("Bu plana bakım kaydı eklenemez.")
         if performed_on > timezone.localdate():
             raise ValidationError("Gelecek tarihli bakım kaydı girilemez.")
+        # Plan kilitli olduğu için aynı anda gelen iki istek bu denetimi birlikte geçemez.
+        if plan.records.filter(performed_on=performed_on).exists():
+            raise ValidationError("Bu planın bu tarihli bakımı zaten kaydedilmiş.")
 
         record = MaintenanceRecord.objects.create(
             plan=plan, performed_by=actor, performed_on=performed_on, note=note
