@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Sayfa bulunamadı{% endblock %}
+{% block page_title %}Sayfa bulunamadı{% endblock %}
+
+{% block content %}
+  {% include "_error.html" with heading="Sayfa bulunamadı" message="Aradığınız sayfa yok, taşınmış ya da görme yetkiniz olmayan bir kayda ait." %}
+{% endblock %}
+
+{% block guest_content %}
+  {% include "_error.html" with heading="Sayfa bulunamadı" message="Aradığınız sayfa yok, taşınmış ya da görme yetkiniz olmayan bir kayda ait." %}
+{% endblock %}

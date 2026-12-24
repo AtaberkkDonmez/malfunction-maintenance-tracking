@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Form gönderilemedi{% endblock %}
+{% block page_title %}Form gönderilemedi{% endblock %}
+
+{% block content %}
+  {% include "_error.html" with heading="Form gönderilemedi" message="Güvenlik doğrulaması başarısız oldu ve bilgileriniz kaydedilmedi. Önceki sayfaya dönün, yazdığınız metin varsa kopyalayın, sayfayı yenileyip yeniden deneyin." %}
+{% endblock %}
+
+{% block guest_content %}
+  {% include "_error.html" with heading="Form gönderilemedi" message="Güvenlik doğrulaması başarısız oldu ve bilgileriniz kaydedilmedi. Önceki sayfaya dönün, yazdığınız metin varsa kopyalayın, sayfayı yenileyip yeniden deneyin." %}
+{% endblock %}

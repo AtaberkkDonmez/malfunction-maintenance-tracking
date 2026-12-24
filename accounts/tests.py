@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.core.management import CommandError, call_command
 from django.db import connection
-from django.test import RequestFactory, TestCase
+from django.test import Client, RequestFactory, TestCase
 from django.utils import timezone
 
 from devices.models import Device
@@ -239,3 +239,32 @@ class RowLevelSecurityTests(TestCase):
                 "SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND NOT rowsecurity"
             )
             self.assertEqual([row[0] for row in cursor.fetchall()], [])
+
+
+class ErrorPageTests(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(username="staff3", password="pass12345", role=User.Role.STAFF)
+
+    def test_not_found_page_is_turkish_for_guest_and_user(self):
+        self.assertContains(self.client.get("/yok/"), "Sayfa bulunamadı", status_code=404)
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get("/yok/"), "Sayfa bulunamadı", status_code=404)
+        self.assertContains(self.client.get("/arizalar/999999/"), "Sayfa bulunamadı", status_code=404)
+
+    def test_forbidden_page_is_turkish(self):
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get("/cihazlar/yeni/"), "Bu işlem için yetkiniz yok", status_code=403)
+
+    def test_csrf_failure_page_is_turkish_for_guest_and_user(self):
+        client = Client(enforce_csrf_checks=True)
+        self.assertContains(client.post("/giris/", {}), "Form gönderilemedi", status_code=403)
+        client.force_login(self.staff)
+        self.assertContains(client.post("/arizalar/yeni/", {}), "Form gönderilemedi", status_code=403)
+
+    def test_server_error_page_is_turkish_and_hides_details(self):
+        self.client.raise_request_exception = False
+        self.client.force_login(self.staff)
+        with patch("dashboard.views.render", side_effect=RuntimeError("gizli ayrıntı")):
+            response = self.client.get("/")
+        self.assertContains(response, "Bir sorun oluştu", status_code=500)
+        self.assertNotContains(response, "gizli ayrıntı", status_code=500)

@@ -1,0 +1,22 @@
+{% load static %}
+{# Hatanın nedeni veritabanı veya base.html olabilir; bu sayfa ikisine de bağlı değildir. #}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bir sorun oluştu</title>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+</head>
+<body>
+  <main class="content">
+    <div class="panel">
+      <h1 class="topbar__title">Bir sorun oluştu</h1>
+      <p>İşleminiz tamamlanamamış olabilir. Biraz bekleyip yeniden deneyin. Sorun sürerse yöneticinize haber verin.</p>
+      <a href="/" class="btn btn--secondary">Ana sayfaya dön</a>
+    </div>
+  </main>
+</body>
+</html>

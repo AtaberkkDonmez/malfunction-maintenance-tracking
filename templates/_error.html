@@ -1,0 +1,5 @@
+<div class="panel">
+  {% if not user.is_authenticated %}<h1 class="topbar__title">{{ heading }}</h1>{% endif %}
+  <p>{{ message }}</p>
+  <a href="{% url 'home' %}" class="btn btn--secondary">Ana sayfaya dön</a>
+</div>

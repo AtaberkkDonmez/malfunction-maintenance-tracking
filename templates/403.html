@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Bu işlem için yetkiniz yok{% endblock %}
+{% block page_title %}Bu işlem için yetkiniz yok{% endblock %}
+
+{% block content %}
+  {% include "_error.html" with heading="Bu işlem için yetkiniz yok" message="Bu sayfayı açma veya işlemi yapma yetkiniz bulunmuyor. Bir hata olduğunu düşünüyorsanız yöneticinize başvurun." %}
+{% endblock %}
+
+{% block guest_content %}
+  {% include "_error.html" with heading="Bu işlem için yetkiniz yok" message="Bu sayfayı açma veya işlemi yapma yetkiniz bulunmuyor. Bir hata olduğunu düşünüyorsanız yöneticinize başvurun." %}
+{% endblock %}
