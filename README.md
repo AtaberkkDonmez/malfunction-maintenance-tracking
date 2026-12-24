@@ -34,6 +34,8 @@ Arıza akışı (liste, açık, atanmış, çözülüyor ve kapanmış kayıtlar
 - Cihaz envanteri: arama, kategori ve durum filtresi
 - Arıza bildirme, atama, durum akışı ve işlem geçmişi
 - Periyodik bakım planları ve bakım kayıtları; geciken ve 7 gün içindeki bakımlar
+- Mükerrer bakım koruması: bir plana aynı tarihle ikinci kayıt girilemez
+- Kapatma reddedilirse (arıza o sırada kapatılmış veya başkasına atanmışsa) yazılan çözüm notu kaybolmaz
 - Role göre süzülen özet panel
 
 | İşlem | Personel | Teknisyen | Yönetici |
@@ -117,6 +119,7 @@ Yönetici, mükerrer veya hatalı kayıtları her açık durumdan notla kapatabi
 - **Neden Django?** Kimlik doğrulama, form doğrulama, CSRF koruması, migration ve yönetim paneli hazır gelir. Arayüz sunucuda üretilir, derleme adımı yoktur.
 - **Neden yetki kontrolü sunucuda?** Butonu gizlemek yetkilendirme değildir; istek elle de gönderilebilir. Görünürlük tek yerde (`Fault.objects.visible_to`) tanımlıdır, göremediğiniz kayıt 404, işlem yapamadığınız kayıt 403 döner.
 - **Neden `select_for_update`?** İki kişi aynı arızayı aynı anda değiştirirse ikinci işlem güncel durumu okuyup kuralları ona göre kontrol eder. (PostgreSQL'de satır kilidi alır; SQLite bunu yok sayar.)
+- **Neden plan düzenlerken yalnızca değişen alanlar yazılır?** Düzenleme sayfası açıkken bir teknisyen bakım kaydederse sonraki tarih ilerler. Formun tamamı yazılsaydı bu tarih eskisiyle ezilir ve plan yeniden gecikmiş görünürdü.
 - **Neden ayrı bir geçmiş tablosu?** Arıza kaydı yalnızca güncel durumu tutar. `FaultEvent` yalnızca eklenir; kimin neyi ne zaman yaptığı yeniden açmalardan sonra da kalır. Durum değişikliği ve olay aynı transaction içinde yazılır.
 
 ## Yerel kurulum
