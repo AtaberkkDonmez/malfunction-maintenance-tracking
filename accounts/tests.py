@@ -1,11 +1,13 @@
 import os
 from datetime import timedelta
 from io import StringIO
+from unittest import skipUnless
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.test import RequestFactory, TestCase
 from django.utils import timezone
 
@@ -227,3 +229,13 @@ class SeedDemoCommandTests(TestCase):
             self.assertTrue(user.check_password("demo-pass-456"))
         finally:
             del os.environ["DEMO_PASSWORD"]
+
+
+@skipUnless(connection.vendor == "postgresql", "RLS yalnızca PostgreSQL'de vardır.")
+class RowLevelSecurityTests(TestCase):
+    def test_every_table_has_row_level_security(self):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND NOT rowsecurity"
+            )
+            self.assertEqual([row[0] for row in cursor.fetchall()], [])
