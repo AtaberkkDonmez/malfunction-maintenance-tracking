@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_new %}Cihaz ekle{% else %}Cihazı düzenle{% endif %}{% endblock %}
+{% block page_title %}{% if is_new %}Cihaz ekle{% else %}Cihazı düzenle{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="panel">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}
+            <span class="form-field__error">{{ error }}</span>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn--primary">Kaydet</button>
+    </form>
+  </div>
+{% endblock %}

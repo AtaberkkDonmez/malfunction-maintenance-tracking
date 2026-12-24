@@ -17,6 +17,7 @@
         <div class="sidebar__brand">Arıza ve Bakım Takip</div>
         <nav class="sidebar__nav">
           <a class="sidebar__link{% if request.resolver_match.url_name == 'home' %} sidebar__link--active{% endif %}" href="{% url 'home' %}">Panel</a>
+          <a class="sidebar__link{% if request.resolver_match.app_name == 'devices' %} sidebar__link--active{% endif %}" href="{% url 'devices:list' %}">Cihazlar</a>
           {% if user.is_manager %}
             <a class="sidebar__link" href="/admin/">Yönetim</a>
           {% endif %}

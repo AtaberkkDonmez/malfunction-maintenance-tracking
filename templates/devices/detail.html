@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{{ device.code }}{% endblock %}
+{% block page_title %}{{ device.code }} — {{ device.name }}{% endblock %}
+
+{% block page_actions %}
+  {% if user.is_manager %}
+    <a href="{% url 'devices:update' device.pk %}" class="btn btn--secondary">Düzenle</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <dl class="detail-grid">
+    <dt>Kategori</dt>
+    <dd>{{ device.get_category_display }}</dd>
+    <dt>Konum</dt>
+    <dd>{{ device.location }}</dd>
+    <dt>Seri numarası</dt>
+    <dd>{{ device.serial_number|default:"—" }}</dd>
+    <dt>Durum</dt>
+    <dd>
+      {% if device.status == "ACTIVE" %}
+        <span class="tag tag--active">{{ device.get_status_display }}</span>
+      {% elif device.status == "OUT_OF_SERVICE" %}
+        <span class="tag tag--out-of-service">{{ device.get_status_display }}</span>
+      {% else %}
+        <span class="tag tag--retired">{{ device.get_status_display }}</span>
+      {% endif %}
+    </dd>
+  </dl>
+{% endblock %}

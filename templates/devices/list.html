@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Cihazlar{% endblock %}
+{% block page_title %}Cihazlar{% endblock %}
+
+{% block page_actions %}
+  {% if user.is_manager %}
+    <a href="{% url 'devices:create' %}" class="btn btn--primary">Cihaz ekle</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <form method="get" class="filter-bar">
+    <div class="form-field">
+      <label for="id_q">Ara</label>
+      <input type="text" id="id_q" name="q" value="{{ q }}" placeholder="Kod, ad veya konum">
+    </div>
+    <div class="form-field">
+      <label for="id_kategori">Kategori</label>
+      <select id="id_kategori" name="kategori">
+        <option value="">Tümü</option>
+        {% for value, label in categories %}
+          <option value="{{ value }}"{% if category == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="id_durum">Durum</label>
+      <select id="id_durum" name="durum">
+        <option value="">Tümü</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn--secondary">Filtrele</button>
+  </form>
+
+  {% if page_obj.object_list %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kod</th>
+            <th>Ad</th>
+            <th>Kategori</th>
+            <th>Konum</th>
+            <th>Durum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for device in page_obj %}
+            <tr>
+              <td><a href="{% url 'devices:detail' device.pk %}">{{ device.code }}</a></td>
+              <td>{{ device.name }}</td>
+              <td>{{ device.get_category_display }}</td>
+              <td>{{ device.location }}</td>
+              <td>
+                {% if device.status == "ACTIVE" %}
+                  <span class="tag tag--active">{{ device.get_status_display }}</span>
+                {% elif device.status == "OUT_OF_SERVICE" %}
+                  <span class="tag tag--out-of-service">{{ device.get_status_display }}</span>
+                {% else %}
+                  <span class="tag tag--retired">{{ device.get_status_display }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination">
+        {% if page_obj.has_previous %}
+          <a class="btn btn--secondary" href="?{{ querystring }}&page={{ page_obj.previous_page_number }}">Önceki</a>
+        {% endif %}
+        <span>Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="btn btn--secondary" href="?{{ querystring }}&page={{ page_obj.next_page_number }}">Sonraki</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <p>Hiç cihaz bulunamadı.</p>
+      {% if user.is_manager %}
+        <a href="{% url 'devices:create' %}" class="btn btn--primary">İlk cihazı ekle</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}
