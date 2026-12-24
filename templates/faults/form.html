@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Arıza bildir{% endblock %}
+{% block page_title %}Arıza bildir{% endblock %}
+
+{% block content %}
+  <div class="panel">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}
+            <span class="form-field__error">{{ error }}</span>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn--primary">Bildir</button>
+    </form>
+  </div>
+{% endblock %}

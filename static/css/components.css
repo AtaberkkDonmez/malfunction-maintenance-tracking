@@ -102,6 +102,31 @@
   background: var(--closed-bg);
 }
 
+.tag--open {
+  color: var(--open-text);
+  background: var(--open-bg);
+}
+
+.tag--assigned {
+  color: var(--assigned-text);
+  background: var(--assigned-bg);
+}
+
+.tag--in-progress {
+  color: var(--progress-text);
+  background: var(--progress-bg);
+}
+
+.tag--closed {
+  color: var(--closed-text);
+  background: var(--closed-bg);
+}
+
+.tag--critical {
+  color: var(--critical-text);
+  background: var(--critical-bg);
+}
+
 .table-wrap {
   background: var(--surface);
   border: 1px solid var(--border);

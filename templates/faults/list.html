@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Arızalar{% endblock %}
+{% block page_title %}Arızalar{% endblock %}
+
+{% block page_actions %}
+  <a href="{% url 'faults:create' %}" class="btn btn--primary">Arıza bildir</a>
+{% endblock %}
+
+{% block content %}
+  <form method="get" class="filter-bar">
+    <div class="form-field">
+      <label for="id_q">Ara</label>
+      <input type="text" id="id_q" name="q" value="{{ q }}" placeholder="Başlık, cihaz kodu veya adı">
+    </div>
+    <div class="form-field">
+      <label for="id_durum">Durum</label>
+      <select id="id_durum" name="durum">
+        <option value="">Tümü</option>
+        {% for value, label in statuses %}
+          <option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="id_oncelik">Öncelik</label>
+      <select id="id_oncelik" name="oncelik">
+        <option value="">Tümü</option>
+        {% for value, label in priorities %}
+          <option value="{{ value }}"{% if priority == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn--secondary">Filtrele</button>
+  </form>
+
+  {% if page_obj.object_list %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kod</th>
+            <th>Başlık</th>
+            <th>Cihaz</th>
+            <th>Öncelik</th>
+            <th>Durum</th>
+            <th>Bildiren</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fault in page_obj %}
+            <tr>
+              <td><a href="{% url 'faults:detail' fault.pk %}">{{ fault.code }}</a></td>
+              <td>{{ fault.title }}</td>
+              <td>{{ fault.device.code }}</td>
+              <td>
+                {% if fault.priority == "CRITICAL" %}
+                  <span class="tag tag--critical">{{ fault.get_priority_display }}</span>
+                {% else %}
+                  {{ fault.get_priority_display }}
+                {% endif %}
+              </td>
+              <td>
+                {% if fault.status == "OPEN" %}
+                  <span class="tag tag--open">{{ fault.get_status_display }}</span>
+                {% elif fault.status == "ASSIGNED" %}
+                  <span class="tag tag--assigned">{{ fault.get_status_display }}</span>
+                {% elif fault.status == "IN_PROGRESS" %}
+                  <span class="tag tag--in-progress">{{ fault.get_status_display }}</span>
+                {% else %}
+                  <span class="tag tag--closed">{{ fault.get_status_display }}</span>
+                {% endif %}
+              </td>
+              <td>{{ fault.reported_by.username }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination">
+        {% if page_obj.has_previous %}
+          <a class="btn btn--secondary" href="?{{ querystring }}&page={{ page_obj.previous_page_number }}">Önceki</a>
+        {% endif %}
+        <span>Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="btn btn--secondary" href="?{{ querystring }}&page={{ page_obj.next_page_number }}">Sonraki</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <p>Hiç arıza bulunamadı.</p>
+      <a href="{% url 'faults:create' %}" class="btn btn--primary">İlk arızayı bildir</a>
+    </div>
+  {% endif %}
+{% endblock %}

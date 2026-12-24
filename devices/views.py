@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.permissions import manager_required
+from faults.models import Fault
 
 from .forms import DeviceForm
 from .models import Device
@@ -47,7 +48,12 @@ def device_list(request):
 @login_required
 def device_detail(request, pk):
     device = get_object_or_404(Device, pk=pk)
-    return render(request, "devices/detail.html", {"device": device})
+    faults = (
+        Fault.objects.visible_to(request.user)
+        .filter(device=device)
+        .select_related("reported_by", "assigned_to")
+    )
+    return render(request, "devices/detail.html", {"device": device, "faults": faults})
 
 
 @login_required

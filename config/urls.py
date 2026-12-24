@@ -8,5 +8,6 @@ urlpatterns = [
     path("giris/", accounts_views.LoginView.as_view(), name="login"),
     path("cikis/", accounts_views.LogoutView.as_view(), name="logout"),
     path("cihazlar/", include("devices.urls")),
+    path("arizalar/", include("faults.urls")),
     path("", accounts_views.home, name="home"),
 ]

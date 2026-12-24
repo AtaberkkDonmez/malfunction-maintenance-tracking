@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ fault.code }}{% endblock %}
+{% block page_title %}{{ fault.code }} — {{ fault.title }}{% endblock %}
+
+{% block content %}
+  <dl class="detail-grid">
+    <dt>Cihaz</dt>
+    <dd><a href="{% url 'devices:detail' fault.device.pk %}">{{ fault.device.code }} — {{ fault.device.name }}</a></dd>
+    <dt>Öncelik</dt>
+    <dd>
+      {% if fault.priority == "CRITICAL" %}
+        <span class="tag tag--critical">{{ fault.get_priority_display }}</span>
+      {% else %}
+        {{ fault.get_priority_display }}
+      {% endif %}
+    </dd>
+    <dt>Durum</dt>
+    <dd>
+      {% if fault.status == "OPEN" %}
+        <span class="tag tag--open">{{ fault.get_status_display }}</span>
+      {% elif fault.status == "ASSIGNED" %}
+        <span class="tag tag--assigned">{{ fault.get_status_display }}</span>
+      {% elif fault.status == "IN_PROGRESS" %}
+        <span class="tag tag--in-progress">{{ fault.get_status_display }}</span>
+      {% else %}
+        <span class="tag tag--closed">{{ fault.get_status_display }}</span>
+      {% endif %}
+    </dd>
+    <dt>Bildiren</dt>
+    <dd>{{ fault.reported_by.username }}</dd>
+    <dt>Atanan</dt>
+    <dd>{{ fault.assigned_to.username|default:"—" }}</dd>
+    <dt>Açıklama</dt>
+    <dd>{{ fault.description|linebreaksbr }}</dd>
+  </dl>
+
+  <h2>Geçmiş</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Tarih</th>
+          <th>Kişi</th>
+          <th>İşlem</th>
+          <th>Not</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for event in events %}
+          <tr>
+            <td>{{ event.created_at|date:"d.m.Y H:i" }}</td>
+            <td>{{ event.actor.username }}</td>
+            <td>{{ event.get_kind_display }}</td>
+            <td>{{ event.note|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

@@ -4,6 +4,7 @@
 {% block page_title %}{{ device.code }} — {{ device.name }}{% endblock %}
 
 {% block page_actions %}
+  <a href="{% url 'faults:create' %}?cihaz={{ device.pk }}" class="btn btn--primary">Arıza bildir</a>
   {% if user.is_manager %}
     <a href="{% url 'devices:update' device.pk %}" class="btn btn--secondary">Düzenle</a>
   {% endif %}
@@ -28,4 +29,50 @@
       {% endif %}
     </dd>
   </dl>
+
+  <h2>Arızalar</h2>
+  {% if faults %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kod</th>
+            <th>Başlık</th>
+            <th>Öncelik</th>
+            <th>Durum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for fault in faults %}
+            <tr>
+              <td><a href="{% url 'faults:detail' fault.pk %}">{{ fault.code }}</a></td>
+              <td>{{ fault.title }}</td>
+              <td>
+                {% if fault.priority == "CRITICAL" %}
+                  <span class="tag tag--critical">{{ fault.get_priority_display }}</span>
+                {% else %}
+                  {{ fault.get_priority_display }}
+                {% endif %}
+              </td>
+              <td>
+                {% if fault.status == "OPEN" %}
+                  <span class="tag tag--open">{{ fault.get_status_display }}</span>
+                {% elif fault.status == "ASSIGNED" %}
+                  <span class="tag tag--assigned">{{ fault.get_status_display }}</span>
+                {% elif fault.status == "IN_PROGRESS" %}
+                  <span class="tag tag--in-progress">{{ fault.get_status_display }}</span>
+                {% else %}
+                  <span class="tag tag--closed">{{ fault.get_status_display }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p>Bu cihaz için görebildiğiniz bir arıza yok.</p>
+    </div>
+  {% endif %}
 {% endblock %}
