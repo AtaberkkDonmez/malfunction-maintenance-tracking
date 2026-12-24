@@ -123,6 +123,7 @@ Yönetici, mükerrer veya hatalı kayıtları her açık durumdan notla kapatabi
 - **Neden `select_for_update`?** İki kişi aynı arızayı aynı anda değiştirirse ikinci işlem güncel durumu okuyup kuralları ona göre kontrol eder. (PostgreSQL'de satır kilidi alır; SQLite bunu yok sayar.)
 - **Neden plan düzenlerken yalnızca değişen alanlar yazılır?** Düzenleme sayfası açıkken bir teknisyen bakım kaydederse sonraki tarih ilerler. Formun tamamı yazılsaydı bu tarih eskisiyle ezilir ve plan yeniden gecikmiş görünürdü.
 - **Neden ayrı bir geçmiş tablosu?** Arıza kaydı yalnızca güncel durumu tutar. `FaultEvent` yalnızca eklenir; kimin neyi ne zaman yaptığı yeniden açmalardan sonra da kalır. Durum değişikliği ve olay aynı transaction içinde yazılır.
+- **Neden giriş denemesi sınırı Vercel'de?** Aynı IP'den 10 dakikada en fazla 20 giriş denemesi yapılabilir; site ve yönetim paneli girişi bu sınırı paylaşır. Fazlası uygulamaya ve veritabanına ulaşmadan `429` ile reddedilir. Kural repoda değil Vercel güvenlik duvarındadır, yerelde çalışmaz ve proje taşınırsa yeniden kurulmalıdır.
 
 ## Yerel kurulum
 
@@ -164,6 +165,6 @@ Yerelde testler SQLite ile çalışır. Her push'ta GitHub Actions aynı testler
 - Arama, SQLite'ta Türkçe karakterlerde büyük/küçük harf eşleştirmesini tam yapmaz.
 - Geçmiş tarihli bir bakım kaydı girilirse sonraki bakım tarihi geriye gidebilir.
 - E-posta bildirimi, dosya yükleme, REST API ve çoklu kurum desteği kapsam dışıdır.
-- Sıradaki adımlar: arıza fotoğrafı, CSV dışa aktarma ve cihaz QR kodu, giriş denemesi sınırlama, e-posta bildirimi.
+- Sıradaki adımlar: arıza fotoğrafı, CSV dışa aktarma ve cihaz QR kodu, e-posta bildirimi.
 
 Geliştirme planı: [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md)
