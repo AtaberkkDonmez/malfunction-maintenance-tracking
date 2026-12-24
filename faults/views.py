@@ -127,9 +127,31 @@ def _render_detail(request, pk, note=""):
     )
 
 
-def _render_unsaved_note(request, note, status):
-    """Kapatma reddedildiğinde kullanıcının yazdığı notu, arıza bilgisi vermeden geri gösterir."""
-    return render(request, "faults/unsaved_note.html", {"note": note}, status=status)
+def _render_unsaved_text(request, text, status):
+    """Reddedilen işlemde kullanıcının yazdığı metni, arıza bilgisi vermeden geri gösterir."""
+    return render(request, "faults/unsaved_text.html", {"text": text}, status=status)
+
+
+def _submit_text(request, pk, form, field, action, empty_message):
+    """Metin içeren bir işlemi uygular; işlem reddedilirse yazılan metin kaybolmaz."""
+    visible_faults = Fault.objects.visible_to(request.user)
+    if not form.is_valid():
+        get_object_or_404(visible_faults, pk=pk)
+        messages.error(request, empty_message)
+        return redirect("faults:detail", pk=pk)
+
+    text = form.cleaned_data[field]
+    if not visible_faults.filter(pk=pk).exists():
+        return _render_unsaved_text(request, text, status=404)
+    try:
+        action(fault_id=pk, actor=request.user, **{field: text})
+    except PermissionDenied:
+        return _render_unsaved_text(request, text, status=403)
+    except services.InvalidTransition as exc:
+        # Metin "Not ekle" alanında kalır; kullanıcı isterse arızaya ekler.
+        messages.error(request, f"{exc} Yazdığınız metin “Not ekle” alanında duruyor.")
+        return _render_detail(request, pk, note=text)
+    return redirect("faults:detail", pk=pk)
 
 
 @login_required
@@ -161,52 +183,21 @@ def fault_start(request, pk):
 @login_required
 @require_POST
 def fault_close(request, pk):
-    visible_faults = Fault.objects.visible_to(request.user)
     form = CloseForm(request.POST)
-    if not form.is_valid():
-        get_object_or_404(visible_faults, pk=pk)
-        messages.error(request, "Çözüm notu zorunludur.")
-        return redirect("faults:detail", pk=pk)
-
-    note = form.cleaned_data["note"]
-    if not visible_faults.filter(pk=pk).exists():
-        return _render_unsaved_note(request, note, status=404)
-    try:
-        services.close_fault(fault_id=pk, actor=request.user, note=note)
-    except PermissionDenied:
-        return _render_unsaved_note(request, note, status=403)
-    except services.InvalidTransition as exc:
-        # Not, "Not ekle" alanında kalır; kullanıcı isterse arızaya ekler.
-        messages.error(request, f"{exc} Yazdığınız metin “Not ekle” alanında duruyor.")
-        return _render_detail(request, pk, note=note)
-    return redirect("faults:detail", pk=pk)
+    return _submit_text(request, pk, form, "note", services.close_fault, "Çözüm notu zorunludur.")
 
 
 @login_required
 @require_POST
 def fault_reopen(request, pk):
-    fault = get_object_or_404(Fault.objects.visible_to(request.user), pk=pk)
     form = ReopenForm(request.POST)
-    if form.is_valid():
-        try:
-            services.reopen_fault(fault_id=fault.pk, actor=request.user, reason=form.cleaned_data["reason"])
-        except services.InvalidTransition as exc:
-            messages.error(request, str(exc))
-    else:
-        messages.error(request, "Yeniden açma gerekçesi zorunludur.")
-    return redirect("faults:detail", pk=pk)
+    return _submit_text(
+        request, pk, form, "reason", services.reopen_fault, "Yeniden açma gerekçesi zorunludur."
+    )
 
 
 @login_required
 @require_POST
 def fault_add_note(request, pk):
-    fault = get_object_or_404(Fault.objects.visible_to(request.user), pk=pk)
     form = NoteForm(request.POST)
-    if form.is_valid():
-        try:
-            services.add_note(fault_id=fault.pk, actor=request.user, note=form.cleaned_data["note"])
-        except services.InvalidTransition as exc:
-            messages.error(request, str(exc))
-    else:
-        messages.error(request, "Not boş olamaz.")
-    return redirect("faults:detail", pk=pk)
+    return _submit_text(request, pk, form, "note", services.add_note, "Not boş olamaz.")

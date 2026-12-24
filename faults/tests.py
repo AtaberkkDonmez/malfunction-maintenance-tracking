@@ -421,7 +421,7 @@ class FaultListFilterTests(TestCase):
                 self.assertEqual(list(response.context["page_obj"]), [])
 
 
-class CloseNotePreservedTests(TestCase):
+class TypedTextPreservedTests(TestCase):
     NOTE = "Sigorta <değişti>"
     NOTE_HTML = "Sigorta &lt;değişti&gt;"
 
@@ -472,5 +472,24 @@ class CloseNotePreservedTests(TestCase):
         services.assign_fault(fault_id=fault.pk, actor=self.manager, assignee=self.tech2)
         hidden, missing = self.close(fault.pk), self.close(999999)
         self.assertEqual(hidden.status_code, missing.status_code)
-        self.assertEqual(hidden.context["note"], missing.context["note"])
+        self.assertEqual(hidden.context["text"], missing.context["text"])
         self.assertEqual(hidden.templates[0].name, missing.templates[0].name)
+
+    def test_reopen_reason_is_kept_when_fault_was_already_reopened(self):
+        fault = self.started_fault(self.manager)
+        services.close_fault(fault_id=fault.pk, actor=self.manager, note="Çözüldü")
+        services.reopen_fault(fault_id=fault.pk, actor=self.manager, reason="İlk gerekçe")
+        self.client.force_login(self.manager)
+        response = self.client.post(f"/arizalar/{fault.pk}/yeniden-ac/", {"reason": self.NOTE})
+        self.assertContains(response, self.NOTE_HTML)
+        self.assertContains(response, "Yalnızca kapalı arızalar yeniden açılabilir.")
+        self.assertEqual(fault.events.filter(kind=FaultEvent.Kind.REOPENED).count(), 1)
+
+    def test_added_note_is_kept_when_reassigned_fault_is_no_longer_visible(self):
+        fault = self.started_fault(self.manager)
+        services.assign_fault(fault_id=fault.pk, actor=self.manager, assignee=self.tech2)
+        self.client.force_login(self.tech1)
+        response = self.client.post(f"/arizalar/{fault.pk}/not-ekle/", {"note": self.NOTE})
+        self.assertContains(response, self.NOTE_HTML, status_code=404)
+        self.assertNotContains(response, "Gizli başlık", status_code=404)
+        self.assertFalse(fault.events.filter(kind=FaultEvent.Kind.NOTE).exists())

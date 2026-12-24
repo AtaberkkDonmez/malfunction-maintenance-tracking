@@ -35,7 +35,7 @@ Arıza akışı (liste, açık, atanmış, çözülüyor ve kapanmış kayıtlar
 - Arıza bildirme, atama, durum akışı ve işlem geçmişi
 - Periyodik bakım planları ve bakım kayıtları; geciken ve 7 gün içindeki bakımlar
 - Mükerrer bakım koruması: bir plana aynı tarihle ikinci kayıt girilemez
-- Kapatma reddedilirse (arıza o sırada kapatılmış veya başkasına atanmışsa) yazılan çözüm notu kaybolmaz
+- Arıza o sırada değiştiği için kapatma, yeniden açma veya not ekleme reddedilirse yazılan metin kaybolmaz
 - Role göre süzülen özet panel
 
 | İşlem | Personel | Teknisyen | Yönetici |

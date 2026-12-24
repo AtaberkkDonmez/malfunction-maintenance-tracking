@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Metin kaydedilmedi{% endblock %}
+{% block page_title %}Metin kaydedilmedi{% endblock %}
+
+{% block content %}
+  <div class="panel">
+    <p>Bu arızada bu işlemi yapamazsınız. Arıza başkasına atanmış olabilir. Yazdığınız metni kaybetmemek için kopyalayın.</p>
+    <div class="form-field">
+      <label for="unsaved-text">Yazdığınız metin</label>
+      <textarea id="unsaved-text" rows="10" cols="40" readonly>{{ text }}</textarea>
+    </div>
+    <a href="{% url 'faults:list' %}" class="btn btn--secondary">Arızalara dön</a>
+  </div>
+{% endblock %}
