@@ -1,0 +1,37 @@
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        {% if show_device %}<th>Cihaz</th>{% endif %}
+        <th>Bakım</th>
+        <th class="num">Aralık (gün)</th>
+        <th>Sonraki tarih</th>
+        <th>Durum</th>
+        <th>İşlem</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for plan in plans %}
+        <tr>
+          {% if show_device %}<td><a href="{% url 'devices:detail' plan.device_id %}">{{ plan.device.code }}</a></td>{% endif %}
+          <td>{{ plan.title }}</td>
+          <td class="num">{{ plan.interval_days }}</td>
+          <td>{{ plan.next_due_date|date:"d.m.Y" }}</td>
+          <td>{% include "maintenance/_due_tag.html" %}</td>
+          <td>
+            {% with state=plan.due_state %}
+              {% if state != "inactive" and state != "retired" %}
+                {% if user.is_manager or user.is_technician %}
+                  <a href="{% url 'maintenance:complete' plan.pk %}">Bakım yapıldı</a>
+                {% endif %}
+              {% endif %}
+            {% endwith %}
+            {% if user.is_manager %}
+              <a href="{% url 'maintenance:update' plan.pk %}">Düzenle</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

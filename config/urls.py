@@ -10,5 +10,6 @@ urlpatterns = [
     path("cikis/", accounts_views.LogoutView.as_view(), name="logout"),
     path("cihazlar/", include("devices.urls")),
     path("arizalar/", include("faults.urls")),
+    path("bakim/", include("maintenance.urls")),
     path("", dashboard_views.dashboard, name="home"),
 ]

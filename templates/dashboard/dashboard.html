@@ -55,6 +55,15 @@
   </section>
 
   <section class="dashboard-section">
+    <h2 class="dashboard-section__title">Geciken bakımlar</h2>
+    {% if overdue_plans %}
+      {% include "maintenance/_plan_table.html" with plans=overdue_plans show_device=True %}
+    {% else %}
+      <p class="empty-state">Geciken bakım yok.</p>
+    {% endif %}
+  </section>
+
+  <section class="dashboard-section">
     <h2 class="dashboard-section__title">En çok arıza kaydı olan cihazlar</h2>
     {% if top_devices %}
       <div class="bar-chart">

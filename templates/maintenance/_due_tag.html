@@ -1,0 +1,13 @@
+{% with state=plan.due_state %}
+  {% if state == "overdue" %}
+    <span class="tag tag--critical">Gecikmiş</span>
+  {% elif state == "soon" %}
+    <span class="tag tag--open">7 gün içinde</span>
+  {% elif state == "planned" %}
+    <span class="tag tag--assigned">Planlı</span>
+  {% elif state == "inactive" %}
+    <span class="tag tag--closed">Pasif</span>
+  {% else %}
+    <span class="tag tag--retired">Cihaz kullanım dışı</span>
+  {% endif %}
+{% endwith %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Bakım planları{% endblock %}
+{% block page_title %}Bakım planları{% endblock %}
+
+{% block page_actions %}
+  {% if user.is_manager %}
+    <a href="{% url 'maintenance:create' %}" class="btn btn--primary">Bakım planı ekle</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  {% if page_obj.object_list %}
+    {% include "maintenance/_plan_table.html" with plans=page_obj show_device=True %}
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination">
+        {% if page_obj.has_previous %}
+          <a class="btn btn--secondary" href="?page={{ page_obj.previous_page_number }}">Önceki</a>
+        {% endif %}
+        <span>Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="btn btn--secondary" href="?page={{ page_obj.next_page_number }}">Sonraki</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <p>Henüz bakım planı yok.</p>
+      {% if user.is_manager %}
+        <a href="{% url 'maintenance:create' %}">İlk bakım planını ekleyin</a>
+      {% else %}
+        <a href="{% url 'devices:list' %}">Cihazlara göz atın</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

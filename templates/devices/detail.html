@@ -6,6 +6,9 @@
 {% block page_actions %}
   <a href="{% url 'faults:create' %}?cihaz={{ device.pk }}" class="btn btn--primary">Arıza bildir</a>
   {% if user.is_manager %}
+    {% if device.status != "RETIRED" %}
+      <a href="{% url 'maintenance:create' %}?cihaz={{ device.pk }}" class="btn btn--secondary">Bakım planı ekle</a>
+    {% endif %}
     <a href="{% url 'devices:update' device.pk %}" class="btn btn--secondary">Düzenle</a>
   {% endif %}
 {% endblock %}
@@ -73,6 +76,34 @@
   {% else %}
     <div class="empty-state">
       <p>Bu cihaz için görebildiğiniz bir arıza yok.</p>
+    </div>
+  {% endif %}
+
+  <h2>Bakım planları</h2>
+  {% if plans %}
+    {% include "maintenance/_plan_table.html" with show_device=False %}
+  {% else %}
+    <div class="empty-state">
+      <p>Bu cihaz için bakım planı yok.</p>
+      <a href="{% url 'maintenance:list' %}">Tüm bakım planlarına gidin</a>
+    </div>
+  {% endif %}
+
+  <h2>Bakım geçmişi</h2>
+  {% if records %}
+    <ul class="timeline">
+      {% for record in records %}
+        <li>
+          <div class="timeline__meta">{{ record.performed_on|date:"d.m.Y" }} · {{ record.performed_by.username }}</div>
+          <div class="timeline__kind">{{ record.plan.title }}</div>
+          {% if record.note %}<p class="timeline__note">{{ record.note }}</p>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      <p>Henüz bakım kaydı yok.</p>
+      <a href="{% url 'maintenance:list' %}">Bakım planlarından kayıt ekleyin</a>
     </div>
   {% endif %}
 {% endblock %}

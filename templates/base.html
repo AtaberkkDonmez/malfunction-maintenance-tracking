@@ -19,6 +19,7 @@
           <a class="sidebar__link{% if request.resolver_match.url_name == 'home' %} sidebar__link--active{% endif %}" href="{% url 'home' %}">Panel</a>
           <a class="sidebar__link{% if request.resolver_match.app_name == 'devices' %} sidebar__link--active{% endif %}" href="{% url 'devices:list' %}">Cihazlar</a>
           <a class="sidebar__link{% if request.resolver_match.app_name == 'faults' %} sidebar__link--active{% endif %}" href="{% url 'faults:list' %}">Arızalar</a>
+          <a class="sidebar__link{% if request.resolver_match.app_name == 'maintenance' %} sidebar__link--active{% endif %}" href="{% url 'maintenance:list' %}">Bakım</a>
           {% if user.is_manager %}
             <a class="sidebar__link" href="/admin/">Yönetim</a>
           {% endif %}

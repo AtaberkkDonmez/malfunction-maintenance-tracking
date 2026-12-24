@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "devices",
     "faults",
     "dashboard",
+    "maintenance",
 ]
 
 MIDDLEWARE = [

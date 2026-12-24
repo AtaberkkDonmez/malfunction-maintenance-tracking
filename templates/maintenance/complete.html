@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Bakım yapıldı{% endblock %}
+{% block page_title %}Bakım yapıldı{% endblock %}
+
+{% block content %}
+  <div class="panel">
+    <p><a href="{% url 'devices:detail' plan.device_id %}">{{ plan.device.code }}</a> — {{ plan.title }}</p>
+    <form method="post">
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}
+        <p class="form-field__error">{{ error }}</p>
+      {% endfor %}
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}
+            <span class="form-field__error">{{ error }}</span>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn--primary">Bakımı kaydet</button>
+    </form>
+  </div>
+{% endblock %}

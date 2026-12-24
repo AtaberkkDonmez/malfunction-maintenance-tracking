@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.permissions import manager_required
 from faults.models import Fault
+from maintenance.models import MaintenanceRecord
 
 from .forms import DeviceForm
 from .models import Device
@@ -53,7 +54,13 @@ def device_detail(request, pk):
         .filter(device=device)
         .select_related("reported_by", "assigned_to")
     )
-    return render(request, "devices/detail.html", {"device": device, "faults": faults})
+    plans = device.maintenance_plans.select_related("device")
+    records = MaintenanceRecord.objects.filter(plan__device=device).select_related("plan", "performed_by")
+    return render(
+        request,
+        "devices/detail.html",
+        {"device": device, "faults": faults, "plans": plans, "records": records},
+    )
 
 
 @login_required

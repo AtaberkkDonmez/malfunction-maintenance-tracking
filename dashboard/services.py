@@ -1,6 +1,7 @@
 from django.db.models import Count
 
 from faults.models import Fault, FaultEvent
+from maintenance.models import MaintenancePlan
 
 RECENT_EVENTS_LIMIT = 10
 TOP_DEVICES_LIMIT = 5
@@ -39,4 +40,5 @@ def build_dashboard_data(user):
         "top_devices": top_devices,
         "max_device_fault_count": max_device_fault_count,
         "recent_events": recent_events,
+        "overdue_plans": MaintenancePlan.objects.overdue().select_related("device"),
     }

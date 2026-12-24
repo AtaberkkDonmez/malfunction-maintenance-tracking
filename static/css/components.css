@@ -66,6 +66,10 @@
   color: var(--text);
 }
 
+.form-field input[type="checkbox"] {
+  align-self: flex-start;
+}
+
 .form-field__error {
   color: var(--critical-text);
   font-size: 13px;
@@ -147,6 +151,10 @@ table.data-table {
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
   height: 44px;
+}
+
+.data-table .num {
+  text-align: right;
 }
 
 .data-table th {
