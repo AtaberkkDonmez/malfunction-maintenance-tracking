@@ -397,3 +397,80 @@ class WorkflowViewTests(TestCase):
         self.assertEqual(self.fault.status, Fault.Status.CLOSED)
         messages = [str(m) for m in response.context["messages"]]
         self.assertTrue(any("zorunlu" in m for m in messages))
+
+
+class FaultListFilterTests(TestCase):
+    def setUp(self):
+        self.manager = make_user("manager12", User.Role.MANAGER)
+        self.device = make_device("DEV-012")
+        self.fault = create_fault(
+            device=self.device, reported_by=self.manager, title="Arıza",
+            description="x", priority=Fault.Priority.LOW,
+        )
+        self.client.force_login(self.manager)
+
+    def test_device_filter_accepts_valid_id(self):
+        response = self.client.get("/arizalar/", {"cihaz": self.device.pk})
+        self.assertEqual(list(response.context["page_obj"]), [self.fault])
+
+    def test_invalid_device_filter_returns_empty_list(self):
+        for value in ("abc", "-1", "1.5", "²", "9" * 25, "9" * 5000):
+            with self.subTest(value=value[:30]):
+                response = self.client.get("/arizalar/", {"cihaz": value})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(list(response.context["page_obj"]), [])
+
+
+class CloseNotePreservedTests(TestCase):
+    NOTE = "Sigorta <değişti>"
+    NOTE_HTML = "Sigorta &lt;değişti&gt;"
+
+    def setUp(self):
+        self.manager = make_user("manager13", User.Role.MANAGER)
+        self.tech1 = make_user("tech13", User.Role.TECHNICIAN)
+        self.tech2 = make_user("tech14", User.Role.TECHNICIAN)
+        self.device = make_device("DEV-013")
+
+    def started_fault(self, reported_by):
+        fault = create_fault(
+            device=self.device, reported_by=reported_by, title="Gizli başlık",
+            description="x", priority=Fault.Priority.LOW,
+        )
+        services.assign_fault(fault_id=fault.pk, actor=self.manager, assignee=self.tech1)
+        services.start_fault(fault_id=fault.pk, actor=self.tech1)
+        return fault
+
+    def close(self, pk):
+        self.client.force_login(self.tech1)
+        return self.client.post(f"/arizalar/{pk}/kapat/", {"note": self.NOTE})
+
+    def test_note_is_kept_when_fault_was_already_closed(self):
+        fault = self.started_fault(self.manager)
+        services.close_fault(fault_id=fault.pk, actor=self.manager, note="Yönetici notu")
+        response = self.close(fault.pk)
+        self.assertContains(response, self.NOTE_HTML)
+        self.assertContains(response, "Arıza zaten kapalı.")
+        fault.refresh_from_db()
+        self.assertEqual(fault.resolution_note, "Yönetici notu")
+
+    def test_note_is_kept_when_reassigned_fault_is_no_longer_visible(self):
+        fault = self.started_fault(self.manager)
+        services.assign_fault(fault_id=fault.pk, actor=self.manager, assignee=self.tech2)
+        response = self.close(fault.pk)
+        self.assertContains(response, self.NOTE_HTML, status_code=404)
+        self.assertNotContains(response, "Gizli başlık", status_code=404)
+        fault.refresh_from_db()
+        self.assertEqual(fault.status, Fault.Status.ASSIGNED)
+
+    def test_note_is_kept_when_reassigned_fault_is_still_visible(self):
+        fault = self.started_fault(self.tech1)
+        services.assign_fault(fault_id=fault.pk, actor=self.manager, assignee=self.tech2)
+        self.assertContains(self.close(fault.pk), self.NOTE_HTML, status_code=403)
+
+    def test_hidden_and_missing_faults_get_the_same_answer(self):
+        fault = self.started_fault(self.manager)
+        services.assign_fault(fault_id=fault.pk, actor=self.manager, assignee=self.tech2)
+        hidden, missing = self.close(fault.pk), self.close(999999)
+        self.assertEqual(hidden.status_code, missing.status_code)
+        self.assertEqual(hidden.context["note"], missing.context["note"])
+        self.assertEqual(hidden.templates[0].name, missing.templates[0].name)
