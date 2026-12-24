@@ -12,6 +12,11 @@
   text-decoration: none;
 }
 
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .btn--primary {
   background: var(--accent);
   color: #FFFFFF;

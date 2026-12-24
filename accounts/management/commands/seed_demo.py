@@ -3,6 +3,7 @@ import os
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from accounts.demo_data import seed_faults, seed_maintenance
 from accounts.models import User
 from devices.models import Device
 
@@ -39,7 +40,7 @@ DEVICES = [
 
 
 class Command(BaseCommand):
-    help = "Demo hesaplarını ve ek kullanıcıları oluşturur."
+    help = "Demo hesaplarını ve kurgusal demo verisini oluşturur."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -63,9 +64,21 @@ class Command(BaseCommand):
             for username, role in EXTRA_USERS:
                 self._upsert_user(username, role, password, is_demo=False, is_active=False)
             for code, name, category, location, serial_number, status in DEVICES:
-                self._upsert_device(code, name, category, location, serial_number, status)
+                # Var olan cihaza dokunulmaz; yönetici düzenlemiş olabilir.
+                Device.objects.get_or_create(
+                    code=code,
+                    defaults={
+                        "name": name,
+                        "category": category,
+                        "location": location,
+                        "serial_number": serial_number,
+                        "status": status,
+                    },
+                )
+            seed_faults()
+            seed_maintenance()
 
-        self.stdout.write(self.style.SUCCESS("Kullanıcılar ve cihazlar hazır."))
+        self.stdout.write(self.style.SUCCESS("Demo verisi hazır."))
 
     def _upsert_user(self, username, role, password, is_demo, is_active):
         user, created = User.objects.get_or_create(
@@ -78,23 +91,3 @@ class Command(BaseCommand):
         user.set_password(password)
         user.save()
         return user
-
-    def _upsert_device(self, code, name, category, location, serial_number, status):
-        device, created = Device.objects.get_or_create(
-            code=code,
-            defaults={
-                "name": name,
-                "category": category,
-                "location": location,
-                "serial_number": serial_number,
-                "status": status,
-            },
-        )
-        if not created:
-            device.name = name
-            device.category = category
-            device.location = location
-            device.serial_number = serial_number
-            device.status = status
-            device.save(update_fields=["name", "category", "location", "serial_number", "status"])
-        return device

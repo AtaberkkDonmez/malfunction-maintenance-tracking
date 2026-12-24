@@ -20,7 +20,7 @@
           {% endfor %}
         </div>
       {% endfor %}
-      <button type="submit" class="btn btn--primary">Bakımı kaydet</button>
+      <button type="submit" class="btn btn--primary"{% if user.is_demo %} disabled{% endif %}>Bakımı kaydet</button>
     </form>
   </div>
 {% endblock %}

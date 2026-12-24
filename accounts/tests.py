@@ -1,11 +1,81 @@
+import os
+from datetime import timedelta
+from io import StringIO
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
+from django.core.management import CommandError, call_command
 from django.test import RequestFactory, TestCase
+from django.utils import timezone
+
+from devices.models import Device
+from faults.models import Fault, FaultEvent
+from maintenance.models import MaintenancePlan, MaintenanceRecord
 
 from .management.commands.seed_demo import DEMO_ACCOUNTS, EXTRA_USERS
 from .permissions import manager_required, technician_required
 
 User = get_user_model()
+
+
+@patch.dict(os.environ, {"DEMO_PASSWORD": "test-only-pass"})
+class SeedDemoDataTests(TestCase):
+    MODELS = [User, Device, Fault, FaultEvent, MaintenancePlan, MaintenanceRecord]
+
+    def seed(self, *args):
+        call_command("seed_demo", *args, stdout=StringIO())
+
+    def counts(self):
+        return [model.objects.count() for model in self.MODELS]
+
+    def test_running_twice_does_not_duplicate(self):
+        self.seed()
+        first = self.counts()
+        self.seed()
+        self.assertEqual(self.counts(), first)
+        self.assertEqual(Fault.objects.count(), 40)
+        self.assertEqual(MaintenancePlan.objects.count(), 10)
+        self.assertEqual(Device.objects.count(), 15)
+
+    def test_existing_device_is_not_overwritten(self):
+        Device.objects.create(
+            code="JEN-001", name="Elle girilen", category=Device.Category.POWER, location="Depo"
+        )
+        self.seed()
+        self.assertEqual(Device.objects.get(code="JEN-001").name, "Elle girilen")
+
+    def test_history_is_consistent_with_fault_state(self):
+        self.seed()
+        now = timezone.now()
+        for fault in Fault.objects.all():
+            events = list(fault.events.all())
+            self.assertEqual(events[0].kind, FaultEvent.Kind.CREATED)
+            self.assertEqual([e.to_status for e in events if e.to_status][-1], fault.status)
+            self.assertTrue(all(e.created_at <= now for e in events))
+            self.assertGreaterEqual(events[0].created_at, now - timedelta(days=91))
+
+    def test_maintenance_records_are_not_in_the_future(self):
+        self.seed()
+        self.assertFalse(MaintenanceRecord.objects.filter(performed_on__gt=timezone.localdate()).exists())
+
+    def test_demo_accounts_are_read_only_unless_writable(self):
+        self.seed()
+        self.assertTrue(User.objects.get(username="demo.yonetici").is_demo)
+        self.seed("--writable")
+        self.assertFalse(User.objects.get(username="demo.yonetici").is_demo)
+
+    def test_writable_is_refused_with_database_url(self):
+        with patch.dict(os.environ, {"DATABASE_URL": "postgres://example.invalid/db"}):
+            with self.assertRaises(CommandError):
+                self.seed("--writable")
+
+    def test_demo_user_sees_disabled_action_buttons(self):
+        self.seed()
+        self.client.force_login(User.objects.get(username="demo.yonetici"))
+        fault = Fault.objects.filter(status=Fault.Status.OPEN).first()
+        response = self.client.get(f"/arizalar/{fault.pk}/")
+        self.assertContains(response, 'class="btn btn--primary" disabled>Teknisyen ata')
 
 
 class LoginRedirectTests(TestCase):

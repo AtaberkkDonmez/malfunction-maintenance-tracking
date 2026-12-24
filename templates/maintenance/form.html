@@ -19,7 +19,7 @@
           {% endfor %}
         </div>
       {% endfor %}
-      <button type="submit" class="btn btn--primary">Kaydet</button>
+      <button type="submit" class="btn btn--primary"{% if user.is_demo %} disabled{% endif %}>Kaydet</button>
     </form>
   </div>
 {% endblock %}

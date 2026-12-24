@@ -51,7 +51,7 @@
             <span class="form-field__error">{{ error }}</span>
           {% endfor %}
         </div>
-        <button type="submit" class="btn btn--primary">Teknisyen ata</button>
+        <button type="submit" class="btn btn--primary"{% if user.is_demo %} disabled{% endif %}>Teknisyen ata</button>
       </form>
     </div>
   {% endif %}
@@ -60,7 +60,7 @@
     <div class="action-panel">
       <form method="post" action="{% url 'faults:start' fault.pk %}">
         {% csrf_token %}
-        <button type="submit" class="btn btn--primary">İşe başla</button>
+        <button type="submit" class="btn btn--primary"{% if user.is_demo %} disabled{% endif %}>İşe başla</button>
       </form>
     </div>
   {% endif %}
@@ -77,7 +77,7 @@
             <span class="form-field__error">{{ error }}</span>
           {% endfor %}
         </div>
-        <button type="submit" class="btn btn--primary">Arızayı kapat</button>
+        <button type="submit" class="btn btn--primary"{% if user.is_demo %} disabled{% endif %}>Arızayı kapat</button>
       </form>
     </div>
   {% endif %}
@@ -94,7 +94,7 @@
             <span class="form-field__error">{{ error }}</span>
           {% endfor %}
         </div>
-        <button type="submit" class="btn btn--secondary">Yeniden aç</button>
+        <button type="submit" class="btn btn--secondary"{% if user.is_demo %} disabled{% endif %}>Yeniden aç</button>
       </form>
     </div>
   {% endif %}
@@ -110,7 +110,7 @@
           <span class="form-field__error">{{ error }}</span>
         {% endfor %}
       </div>
-      <button type="submit" class="btn btn--secondary">Not ekle</button>
+      <button type="submit" class="btn btn--secondary"{% if user.is_demo %} disabled{% endif %}>Not ekle</button>
     </form>
   </div>
 
